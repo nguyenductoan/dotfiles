@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# tmux-sessionizer — open any project under ~/works in its own tmux session.
+#
+# Lists every git repo (and git worktree) up to 4 levels under $PROJECTS_ROOT
+# (default ~/works) in an fzf picker, then:
+#   - creates a detached tmux session for it if none exists (named after the
+#     project folder, started in the project dir), and
+#   - switches to it (inside tmux) or attaches to it (outside tmux).
+# So jumping between projects never needs a path: pick it, and you land in that
+# project's session with its windows/editors/servers exactly as you left them.
+#
+# Usage:
+#   tmux-sessionizer           fzf picker
+#   tmux-sessionizer <query>   picker pre-filled with <query>; auto-picks a single match
+# Bound to prefix+f in tmux/.tmux.conf (opens in a popup).
+# Needs: fd, fzf, tmux. Docs: docs/project-navigation.md
+set -euo pipefail
+
+# tmux popups run with the tmux server's environment, which may lack these.
+export PATH="$HOME/.fzf/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+root="${PROJECTS_ROOT:-$HOME/works}"
+
+# Repos have a .git dir, worktrees a .git file: match both. --prune stops at the
+# first .git so nested folders inside a repo aren't scanned.
+rel=$(fd --hidden --no-ignore --max-depth 4 --prune '^\.git$' "$root" \
+  | sed -E "s|/\.git/?$||; s|^$root/||" \
+  | sort \
+  | fzf --height 100% --layout=reverse --border --prompt='project> ' \
+        --select-1 --query="${1:-}") || exit 0   # Esc/Ctrl-C: do nothing
+
+dir="$root/$rel"
+# tmux treats '.' and ':' in target names as window/pane separators.
+name=$(basename "$rel" | tr '.:' '__')
+
+tmux has-session -t "=$name" 2>/dev/null || tmux new-session -ds "$name" -c "$dir"
+
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "=$name"
+else
+  tmux attach-session -t "=$name"
+fi

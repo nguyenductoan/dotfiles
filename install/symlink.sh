@@ -55,3 +55,6 @@ link tmux/lixibox_env ~/lixibox_env
 
 echo "ws (git worktree + tmux task manager)"
 link ws/ws ~/.local/bin/ws
+
+echo "tmux-sessionizer (prefix+f: open a project in its own tmux session)"
+link scripts/tmux-sessionizer ~/.local/bin/tmux-sessionizer

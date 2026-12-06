@@ -13,6 +13,8 @@ formulas=(
     ack
     diff-so-fancy
     fzf
+    fd          # project lister for `p` and tmux-sessionizer
+    zoxide      # `z`/`zi` frecency jumping (zsh/functions/projects.zsh)
     git
     highlight
     markdown
