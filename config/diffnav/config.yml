@@ -1,0 +1,18 @@
+# diffnav (https://github.com/dlvhdr/diffnav): delta-based diff pager with a
+# GitHub-style file tree. Symlinked to ~/.config/diffnav/config.yml by install/symlink.sh.
+# Usage: git diff | diffnav    |    gh pr diff <url> | diffnav    |    diffnav --watch
+# Keys: e toggles the file tree, s toggles side-by-side, T picks a theme, ? for help.
+ui:
+  hideHeader: true          # more room for the diff
+  hideFooter: false         # keep the keybinding hints
+  showFileTree: true
+  fileTreeWidth: 30
+  searchTreeWidth: 50
+  icons: nerd-fonts-status
+  colorFileNames: true
+  showDiffStats: true
+  # Unified by default (narrow tmux splits), like git/delta.gitconfig. Toggle with `s`.
+  sideBySide: false
+  startFoldersOpenDepth: -1
+  # Render diffs with git/delta.gitconfig (line numbers, styles) instead of the theme.
+  useUserDeltaTheme: true
