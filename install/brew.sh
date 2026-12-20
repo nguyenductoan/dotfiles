@@ -11,7 +11,7 @@ echo "=============================="
 formulas=(
     # flags should pass through the the `brew list check`
     ack
-    diff-so-fancy
+    git-delta   # git pager: git/delta.gitconfig
     fzf
     fd          # project lister for `p` and tmux-sessionizer
     zoxide      # `z`/`zi` frecency jumping (zsh/functions/projects.zsh)

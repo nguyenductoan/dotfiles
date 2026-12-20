@@ -32,3 +32,6 @@
 [user]
 	name = nguyenductoan
 	email = ductoan593@gmail.com
+
+[include]
+	path = ~/works/personal/dotfiles/git/delta.gitconfig
