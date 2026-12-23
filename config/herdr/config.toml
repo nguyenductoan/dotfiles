@@ -11,6 +11,9 @@ focus_pane_down = ["prefix+j", "ctrl+j"]
 focus_pane_up = ["prefix+k", "ctrl+k"]
 focus_pane_right = ["prefix+l", "ctrl+l"]
 
+# same as tmux: Ctrl+z toggles pane zoom
+zoom = ["prefix+z", "ctrl+z"]
+
 new_tab = "prefix+c"
 goto = "prefix+l"
 
