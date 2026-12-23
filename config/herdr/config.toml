@@ -6,10 +6,11 @@ prefix = "ctrl+a"
 split_horizontal = "prefix+-"
 split_vertical = "prefix+|"
 
-focus_pane_left = ["prefix+h", "ctrl+h"]
-focus_pane_down = ["prefix+j", "ctrl+j"]
-focus_pane_up = ["prefix+k", "ctrl+k"]
-focus_pane_right = ["prefix+l", "ctrl+l"]
+# Ctrl+h/j/k/l are bound to herdr-nav at the end of this file, so Neovim gets them too
+focus_pane_left = "prefix+h"
+focus_pane_down = "prefix+j"
+focus_pane_up = "prefix+k"
+focus_pane_right = ""   # prefix+l is goto
 
 # same as tmux: Ctrl+z toggles pane zoom
 zoom = ["prefix+z", "ctrl+z"]
@@ -27,14 +28,27 @@ navigate_workspace_down = "j"
 name = "nord"
 auto_switch = false
 
+# Ctrl+h/j/k/l: move between Neovim splits and herdr panes (scripts/herdr-nav)
 [[keys.command]]
-key = "prefix+shift+m"
-type = "plugin_action"
-command = "multirepo.feature-new"
-description = "new multirepo feature"
+key = "ctrl+h"
+type = "shell"
+command = "~/.local/bin/herdr-nav left"
+description = "focus left (vim-aware)"
 
 [[keys.command]]
-key = "prefix+shift+u"
-type = "plugin_action"
-command = "multirepo.prune"
-description = "prune orphaned features"
+key = "ctrl+j"
+type = "shell"
+command = "~/.local/bin/herdr-nav down"
+description = "focus down (vim-aware)"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "shell"
+command = "~/.local/bin/herdr-nav up"
+description = "focus up (vim-aware)"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "shell"
+command = "~/.local/bin/herdr-nav right"
+description = "focus right (vim-aware)"

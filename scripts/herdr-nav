@@ -1,0 +1,21 @@
+#!/bin/sh
+# herdr-nav — Ctrl+h/j/k/l across Neovim splits and herdr panes (what vim-tmux-navigator
+# does in tmux). Bound to those keys in config/herdr/config.toml.
+#
+#   herdr-nav left|down|up|right
+#
+# If the focused pane runs (n)vim or fzf, it gets the key; otherwise focus moves to the
+# next herdr pane. At the edge of its splits, Neovim moves the herdr focus itself
+# (config/nvim/init.lua, "Pane navigation").
+herdr=${HERDR_BIN_PATH:-herdr}
+pane=${HERDR_ACTIVE_PANE_ID:?run from a herdr key binding}
+
+case $1 in
+  left) key=ctrl+h ;; down) key=ctrl+j ;; up) key=ctrl+k ;; right) key=ctrl+l ;;
+  *) echo "usage: herdr-nav left|down|up|right" >&2; exit 2 ;;
+esac
+
+if "$herdr" pane process-info --pane "$pane" | grep -qE '"name":"(n?vim|fzf)"'; then
+  exec "$herdr" pane send-keys "$pane" "$key"
+fi
+exec "$herdr" pane focus --pane "$pane" --direction "$1"

@@ -499,12 +499,27 @@ map("n", "<C-y>", "3<C-y>")
 -- New tab
 map("n", "<C-t>", ":tabnew<CR>", { silent = true })
 
--- Tmux navigator (must be set before plugin loads)
+-- Pane navigation: move between splits; at the edge, move to the next tmux or herdr pane.
+-- tmux: vim-tmux-navigator (no_mappings must be set before the plugin loads).
+-- herdr: scripts/herdr-nav passes the keys to nvim; the edge case is handled here.
 vim.g.tmux_navigator_no_mappings = 1
-map("n", "<C-h>", ":TmuxNavigateLeft<CR>",  { silent = true })
-map("n", "<C-j>", ":TmuxNavigateDown<CR>",  { silent = true })
-map("n", "<C-k>", ":TmuxNavigateUp<CR>",    { silent = true })
-map("n", "<C-l>", ":TmuxNavigateRight<CR>", { silent = true })
+local function navigate(key, tmux_cmd, direction)
+  map("n", "<C-" .. key .. ">", function()
+    if vim.env.TMUX or not vim.env.HERDR_PANE_ID then
+      vim.cmd(tmux_cmd)
+      return
+    end
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd.wincmd(key)
+    if vim.api.nvim_get_current_win() == win then
+      vim.system({ vim.env.HERDR_BIN_PATH or "herdr", "pane", "focus", "--current", "--direction", direction })
+    end
+  end, { silent = true })
+end
+navigate("h", "TmuxNavigateLeft", "left")
+navigate("j", "TmuxNavigateDown", "down")
+navigate("k", "TmuxNavigateUp", "up")
+navigate("l", "TmuxNavigateRight", "right")
 
 -- Save / Quit / Edit
 map("", "<Leader>w", ":w<CR>")
