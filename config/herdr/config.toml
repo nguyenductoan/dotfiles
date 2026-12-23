@@ -15,6 +15,12 @@ focus_pane_right = ""   # prefix+l is goto
 # same as tmux: Ctrl+z toggles pane zoom
 zoom = ["prefix+z", "ctrl+z"]
 
+# same as tmux: prefix+H/J/K/L resizes the pane
+resize_pane_left = "prefix+shift+h"
+resize_pane_down = "prefix+shift+j"
+resize_pane_up = "prefix+shift+k"
+resize_pane_right = "prefix+shift+l"
+
 new_tab = "prefix+c"
 goto = "prefix+l"
 
