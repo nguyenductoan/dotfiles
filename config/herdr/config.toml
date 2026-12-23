@@ -1,0 +1,37 @@
+onboarding = false
+
+[keys]
+prefix = "ctrl+a"
+
+split_horizontal = "prefix+-"
+split_vertical = "prefix+|"
+
+focus_pane_left = ["prefix+h", "ctrl+h"]
+focus_pane_down = ["prefix+j", "ctrl+j"]
+focus_pane_up = ["prefix+k", "ctrl+k"]
+focus_pane_right = ["prefix+l", "ctrl+l"]
+
+new_tab = "prefix+c"
+goto = "prefix+l"
+
+remove_worktree = "prefix+shift+r"
+close_workspace = "prefix+shift+d"
+
+navigate_workspace_up = "k"
+navigate_workspace_down = "j"
+
+[theme]
+name = "nord"
+auto_switch = false
+
+[[keys.command]]
+key = "prefix+shift+m"
+type = "plugin_action"
+command = "multirepo.feature-new"
+description = "new multirepo feature"
+
+[[keys.command]]
+key = "prefix+shift+u"
+type = "plugin_action"
+command = "multirepo.prune"
+description = "prune orphaned features"
