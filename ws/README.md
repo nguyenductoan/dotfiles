@@ -1,6 +1,8 @@
-# ws: parallel tasks with git worktrees + tmux
+# ws: parallel tasks with git worktrees
 
-Each task gets its own git worktree and its own tmux window, so several Claude Code sessions can work on the same repo without overwriting each other's files. `ws` only sets up the folder and the window. You start nvim, Claude, etc. yourself.
+Each task gets its own git worktree, so several Claude Code sessions can work on the same repo without overwriting each other's files. `ws` sets up the folder and takes your shell there. You start nvim, Claude, etc. yourself.
+
+The tmux keys (`prefix + W/N/X`) run `ws --tmux`, which gives each task its own tmux window instead:
 
 ```
 session my-app                         ← one tmux session per repo
@@ -13,7 +15,7 @@ session my-api
 
 - Main checkout: `<parent>/<repo>` (e.g. `~/code/my-app`)
 - Task worktrees: `<parent>/<repo>.worktrees/<branch-slug>` (e.g. `~/code/my-app.worktrees/add-login`). Slashes and dots in branch names become `-` and `_`: `feature/a.b` → `feature-a_b`.
-- Window name = branch slug. A new window opens with one shell pane already in the worktree folder.
+- With `--tmux`, window name = branch slug. A new window opens with one shell pane already in the worktree folder.
 
 ## Install
 
@@ -24,21 +26,24 @@ session my-api
 ln -sf "<dotfiles>/ws/ws" ~/.local/bin/ws
 ```
 
+The `cd` comes from the `ws` function in `zsh/functions/ws.zsh`, loaded by `zsh/.zshrc`. A script can't change its parent shell's folder, so without the function `ws` prints the path instead.
+
 ```tmux
 # tmux/.tmux.conf: use the symlink path, since popups may not have ~/.local/bin on PATH
-bind W display-popup -E -w 80% -h 60% -d "#{pane_current_path}" "~/.local/bin/ws open"
-bind N command-prompt -p "new task branch:" "display-popup -E -w 80% -h 60% -d '#{pane_current_path}' '~/.local/bin/ws new %1'"
+bind W display-popup -E -w 80% -h 60% -d "#{pane_current_path}" "~/.local/bin/ws --tmux open"
+bind N command-prompt -p "new task branch:" "display-popup -E -w 80% -h 60% -d '#{pane_current_path}' '~/.local/bin/ws --tmux new %1'"
 ```
 
-Requires: git, tmux ≥ 3.2 (popups), fzf (for the `ws open` picker), bash 3.2+.
+Requires: git, fzf (for the `ws open` picker), bash 3.2+, and tmux ≥ 3.2 for the tmux keys.
 
 ## Usage
 
 ```
-ws new <branch> [base]   Create a worktree and branch, open an empty task window
-ws open [branch]         Switch to a task window, recreating it if closed (fzf picker if no branch)
+ws new <branch> [base]   Create a worktree and branch, cd into it
+ws open [branch]         cd to a worktree (fzf picker if no branch)
 ws ls                    List worktrees
-ws rm [-f] [branch]      Remove worktree, ask before deleting branch, close window
+ws rm [-f] [branch]      Remove worktree, ask before deleting branch
+ws --tmux <command>      Same, with one tmux window per task instead of cd
 ```
 
 `ws` works from the main checkout or from any of its worktrees.
@@ -50,9 +55,9 @@ ws new add-login                   # new branch from origin's default branch (fe
 ws new hotfix origin/release       # new branch from another base
 ws new someone/feature-x           # check out an existing local/remote branch (e.g. to review it)
 ws open                            # fzf picker with git status + log preview
-ws open add-login                  # jump to the task window
-ws open main                       # window for the main checkout
-ws rm                              # inside a task window: finish that task
+ws open add-login                  # cd to that worktree
+ws open main                       # cd to the main checkout (its current branch name)
+ws rm                              # inside a worktree: finish that task, cd back to the main checkout
 ws rm -f hotfix                    # force-remove even with uncommitted changes
 ```
 
@@ -62,14 +67,16 @@ ws rm -f hotfix                    # force-remove even with uncommitted changes
 |---|---|
 | `prefix + N` | New task (asks for a branch name) |
 | `prefix + W` | Task picker |
-| `prefix + X` | Finish this task (asks y/n, then `ws rm` in a popup) |
+| `prefix + X` | Finish this task (asks y/n, then `ws --tmux rm` in a popup) |
 | `prefix + <n>` | Switch task (window) |
 | `prefix + l` | Session (repo) picker; `→` expands a session's windows |
 | `prefix + j` / `prefix + k` | Next / previous repo |
 
-## Day-to-day flow
+## Day-to-day flow (tmux)
 
-1. `cd ~/code/my-app && ws open main`. This creates the repo's tmux session (once).
+Outside tmux: `ws new add-login`, work, then `ws rm`.
+
+1. `cd ~/code/my-app && ws --tmux open main`. This creates the repo's tmux session (once).
 2. New task: `prefix + N` → `add-login`. It fetches, creates the branch and worktree, copies env files, runs setup, then switches you to the new window.
 3. Start your tools in that window:
    ```bash
@@ -80,8 +87,8 @@ ws rm -f hotfix                    # force-remove even with uncommitted changes
    Claude pairs with this window's nvim (claudecode.nvim) because both run in the same worktree folder.
 4. Start more tasks the same way. They run in parallel, each in its own folder and branch.
 5. Hop between tasks with `prefix + <n>` or `prefix + W`, and between repos with `prefix + l`.
-6. Coming back to a task: `ws open <branch>`, then `claude --continue --ide` to resume that folder's last conversation.
-7. After the PR is merged, run `ws rm` (or `prefix + X`) in that window. It refuses if the worktree has uncommitted changes, removes it, asks before deleting the branch, and closes the window.
+6. Coming back to a task: `prefix + W`, then `claude --continue --ide` to resume that folder's last conversation.
+7. After the PR is merged, press `prefix + X` in that window. It refuses if the worktree has uncommitted changes, removes it, asks before deleting the branch, and closes the window.
 
 ## Per-repo hooks (optional)
 
@@ -101,7 +108,7 @@ bundle install --quiet
 yarn install --frozen-lockfile
 ```
 
-If setup fails, `ws` prints a warning and still opens the window.
+If setup fails, `ws` prints a warning and carries on.
 
 ## Things to watch
 

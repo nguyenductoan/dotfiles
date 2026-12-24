@@ -78,6 +78,6 @@ fd --hidden --no-ignore --max-depth 4 --prune '^\.git$' ~/works
 
 The session is named after the project folder, with `.` and `:` replaced by `_` because tmux reads those as window/pane separators. For example, `eh/my.app` becomes the session `my_app`.
 
-- **Works with `ws`:** `ws` uses the same naming for its per-repo session, so picking a repo's main checkout in the sessionizer joins the session `ws` created, and the other way round.
-- **Worktrees get their own session:** picking a worktree path creates a separate session named after the worktree folder, not a window in the repo's session. For task windows inside the repo session, use `prefix + W` (`ws open`) instead.
+- **Works with `ws`:** `ws --tmux` uses the same naming for its per-repo session, so picking a repo's main checkout in the sessionizer joins the session `ws --tmux` (`prefix + W`) created, and the other way round.
+- **Worktrees get their own session:** picking a worktree path creates a separate session named after the worktree folder, not a window in the repo's session. For task windows inside the repo session, use `prefix + W` (`ws --tmux open`) instead.
 - **Same-name folders share a session:** two projects whose folders have the same name in different parents (e.g. `eh/foo` and `oss/foo`) map to the same session, `foo`. The second pick switches to the first project's session.
