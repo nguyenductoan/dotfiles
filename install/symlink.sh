@@ -44,6 +44,7 @@ echo "herdr"
 link config/herdr/config.toml ~/.config/herdr/config.toml
 link scripts/herdr-nav ~/.local/bin/herdr-nav
 link scripts/herdr-project ~/.local/bin/herdr-project
+link scripts/herdr-tag ~/.local/bin/herdr-tag
 
 echo "diffnav"
 link config/diffnav/config.yml ~/.config/diffnav/config.yml

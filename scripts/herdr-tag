@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# herdr-tag — tag the current herdr space (debug, plan, ...) from a popup; the tag shows
+# as a coloured icon on its second line in the sidebar.
+#
+# Tags and colours are the `$tag_<name>` tokens under [ui.sidebar.spaces] in
+# config/herdr/config.toml: add a line there and it appears in this picker. Icons are in
+# icon() below.
+#
+#   herdr-tag             pick a tag (bound to prefix+t)
+#   herdr-tag --default   if this pane's space has no tag, restore its saved one, else use
+#                         $default_tag; run by new shells (zsh/functions/herdr.zsh)
+#
+# herdr forgets tags when its server restarts, so each is also saved in a file named after
+# the space id, in herdr-tags/ next to the session's socket.
+# Needs: fzf, jq and a Nerd Font.
+set -euo pipefail
+
+default_tag=explore
+saved=$(dirname "${HERDR_SOCKET_PATH:?run inside herdr}")/herdr-tags
+
+# Popups run with the herdr server's environment, which may lack these.
+export PATH="$HOME/.fzf/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+herdr=${HERDR_BIN_PATH:-herdr}
+config="${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml"
+
+# Nerd Font icons, as UTF-8 bytes so they survive editors without the font
+icon() {
+  case $1 in
+    investigate) printf '\xef\x80\x82' ;;   # nf-fa-search
+    debug)       printf '\xef\x86\x88' ;;   # nf-fa-bug
+    plan)        printf '\xef\x82\xae' ;;   # nf-fa-tasks
+    implement)   printf '\xef\x84\xa1' ;;   # nf-fa-code
+    explore)     printf '\xef\x85\x8e' ;;   # nf-fa-compass
+    *)           printf '\xef\x80\xab' ;;   # nf-fa-tag
+  esac
+}
+
+# "<name> <rrggbb>" per tag
+tags=$(sed -nE 's/^[^#]*token = "\$tag_([a-z0-9_]+)", fg = "#([0-9a-fA-F]{6})".*/\1 \2/p' "$config")
+
+# One tag at a time: set $2 on space $1, clear the others.
+set_tag() {
+  local name args=()
+  while read -r name _; do
+    if [[ $name == "$2" ]]; then args+=(--token "tag_$name=$(icon "$name")")
+    else args+=(--clear-token "tag_$name"); fi
+  done <<<"$tags"
+  "$herdr" workspace report-metadata "$1" --source herdr-tag "${args[@]}" >/dev/null
+  mkdir -p "$saved"
+  echo "$2" > "$saved/$1"
+}
+
+if [[ ${1:-} == --default ]]; then
+  space=${HERDR_WORKSPACE_ID:?run inside a herdr pane}
+  spaces=$("$herdr" workspace list)
+
+  # Forget closed spaces: herdr can give their id to a new one after a restart.
+  ids=$(jq -er '.result.workspaces[].workspace_id' <<<"$spaces")
+  for file in "$saved"/*; do
+    [[ -f $file ]] && ! grep -qxF "$(basename "$file")" <<<"$ids" && rm -f "$file"
+  done
+
+  tag=$(jq -r --arg id "$space" '.result.workspaces[] | select(.workspace_id == $id)
+    | .tokens // {} | keys[] | select(startswith("tag_")) | .[4:]' <<<"$spaces" | head -1)
+  if [[ -z $tag ]]; then
+    [[ -f $saved/$space ]] && tag=$(<"$saved/$space")
+    grep -q "^$tag " <<<"$tags" || tag=$default_tag   # none saved, or no longer in the config
+    set_tag "$space" "$tag"
+  fi
+  exit 0
+fi
+
+# The popup closes on exit, so wait for a key when something fails.
+trap 'read -rsn1 -p "herdr-tag failed, press any key"' ERR
+space=${HERDR_ACTIVE_WORKSPACE_ID:?run from a herdr key binding}
+
+pick=$(while read -r name hex; do
+    printf '\033[38;2;%d;%d;%dm%s  %s\033[0m\n' "0x${hex:0:2}" "0x${hex:2:2}" "0x${hex:4:2}" "$(icon "$name")" "$name"
+  done <<<"$tags" \
+  | fzf --ansi --height 100% --layout=reverse --border --border-label=' Tag space ' --prompt='tag> ') || exit 0
+set_tag "$space" "${pick##* }"   # drop the icon

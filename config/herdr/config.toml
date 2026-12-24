@@ -65,12 +65,19 @@ prompt_new_workspace_name = true   # ask for a name when creating a space
 
 sidebar_width = 34   # default 26, max 36
 
-# Two lines per space, even without a git branch. herdr drops empty lines, so the
-# last state_icon keeps the line; its colour hides it against the row background.
+# herdr drops empty lines; every space has a tag (default: explore), so each keeps two.
 [ui.sidebar.spaces]
 rows = [
   ["state_icon", "workspace"],
-  ["branch", "git_status", { token = "state_icon", fg = "#122a3a" }],
+  [
+    # tags, set with prefix+t (scripts/herdr-tag reads names and colours from here)
+    { token = "$tag_investigate", fg = "#6bb8d0" },
+    { token = "$tag_debug", fg = "#ff6b57" },
+    { token = "$tag_plan", fg = "#fca02f" },
+    { token = "$tag_implement", fg = "#43d24d" },
+    { token = "$tag_explore", fg = "#c79bd8" },
+    "branch", "git_status",
+  ],
 ]
 
 # "copied" message
@@ -111,3 +118,12 @@ command = "~/.local/bin/herdr-project"
 width = "80%"
 height = "60%"
 description = "go to project"
+
+# Tag the current space (scripts/herdr-tag)
+[[keys.command]]
+key = "prefix+t"
+type = "popup"
+command = "~/.local/bin/herdr-tag"
+width = 40
+height = 14
+description = "tag space"
