@@ -34,6 +34,8 @@ bold-is-bright        = true
 
 window-padding-x = 0
 window-padding-y = 0
+# Leftover space smaller than one row/column takes the colour of the nearest cell
+window-padding-color = extend
 
 # ===================== Behavior =====================
 
