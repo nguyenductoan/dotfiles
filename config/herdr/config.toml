@@ -43,6 +43,19 @@ next_tab = ["prefix+n", "prefix+ctrl+l"]
 name = "nord"
 auto_switch = false
 
+# same colours as tmux (tmux/.tmux.conf). Row text always uses `text`, so the
+# highlighted row uses tmux's blues: cream on orange would be unreadable.
+[theme.custom]
+sidebar_bg = "#09141b"
+panel_bg = "#09141b"
+text = "#e8d3bb"            # current space, dialogs
+subtext0 = "#e8d3bb"        # other spaces
+overlay0 = "#6d7f8b"        # headings, idle dots
+surface_dim = "#434b53"     # borders
+active_row_bg = "#18384d"   # current space
+selection_bg = "#235470"    # cursor row in the space picker
+accent = "#fca02f"          # active tab
+
 # Ctrl+h/j/k/l: move between Neovim splits and herdr panes (scripts/herdr-nav)
 [[keys.command]]
 key = "ctrl+h"
