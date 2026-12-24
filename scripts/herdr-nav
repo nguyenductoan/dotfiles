@@ -4,8 +4,9 @@
 #
 #   herdr-nav left|down|up|right
 #
-# If the focused pane runs (n)vim or fzf, it gets the key; otherwise focus moves to the
-# next herdr pane. At the edge of its splits, Neovim moves the herdr focus itself
+# If the focused pane runs (n)vim, fzf or tmux, it gets the key; otherwise focus moves to
+# the next herdr pane. tmux (e.g. from `ws open`) passes it on with its own vim-aware rule
+# in tmux/.tmux.conf. At the edge of its splits, Neovim moves the herdr focus itself
 # (config/nvim/init.lua, "Pane navigation").
 herdr=${HERDR_BIN_PATH:-herdr}
 pane=${HERDR_ACTIVE_PANE_ID:?run from a herdr key binding}
@@ -15,7 +16,7 @@ case $1 in
   *) echo "usage: herdr-nav left|down|up|right" >&2; exit 2 ;;
 esac
 
-if "$herdr" pane process-info --pane "$pane" | grep -qE '"name":"(n?vim|fzf)"'; then
+if "$herdr" pane process-info --pane "$pane" | grep -qE '"name":"(n?vim|fzf|tmux)"'; then
   exec "$herdr" pane send-keys "$pane" "$key"
 fi
 exec "$herdr" pane focus --pane "$pane" --direction "$1"
