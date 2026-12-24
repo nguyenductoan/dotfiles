@@ -7,7 +7,7 @@ Jump to any project under `~/works` without remembering where it lives. There ar
 | `z <name>` / `zi` | shell | `cd` to the best match among folders you've visited | only folders you've `cd`'d into before |
 | `p [query]` | shell | fzf picker over every repo, then `cd` into the one you pick | every git repo and worktree under `~/works` |
 | `prefix + f` | tmux | fzf picker over every repo, then switch to that project's own tmux session (created if needed) | every git repo and worktree under `~/works` |
-| `prefix + f` / `prefix + F` | herdr | same picker in a popup: `f` goes there in the current pane, `F` opens it in a new tab | every git repo and worktree under `~/works` |
+| `prefix + f` | herdr | same picker in a popup: `Enter` goes there in the current pane, `Ctrl+c` opens it in a new tab | every git repo and worktree under `~/works` |
 
 Suggested habit: in tmux, use `prefix + f` to open or switch projects, and `z` for quick hops inside the shell. Use `p` when you're outside tmux.
 
@@ -15,7 +15,7 @@ Suggested habit: in tmux, use `prefix + f` to open or switch projects, and `z` f
 
 - `zsh/functions/projects.zsh` starts zoxide and defines `p`. It is loaded automatically by `zsh/.zshrc`, which sources every file in `zsh/functions/`.
 - `scripts/tmux-sessionizer` is the project picker plus tmux session switcher.
-- `scripts/herdr-project` is the herdr picker, bound in `config/herdr/config.toml`. If the current pane is running something (Neovim, Claude, tmux), `prefix + f` opens a new tab instead. Needs jq.
+- `scripts/herdr-project` is the herdr picker, bound in `config/herdr/config.toml`. If the current pane is running something (Neovim, Claude, tmux), `Enter` opens a new tab too. Needs jq.
 - `tmux/.tmux.conf` binds `prefix + f` to open the sessionizer in a popup. This replaces tmux's default `prefix + f` (find window).
 
 ## Install

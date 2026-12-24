@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # herdr-project — fuzzy-pick a repo under ~/works from a herdr popup (like `p` in the shell).
 #
-#   herdr-project here   cd to it in the current pane
-#   herdr-project tab    open it in a new tab of the current space
+#   Enter    cd to it in the current pane
+#   Ctrl+c   open it in a new tab of the current space
+#   Esc      cancel
 #
-# `here` opens a tab instead if the pane is running something (Neovim, Claude, tmux...):
+# Enter opens a tab too if the pane is running something (Neovim, Claude, tmux...):
 # only an idle shell can take a `cd`.
-# Bound to prefix+f and prefix+shift+f in config/herdr/config.toml.
+# Bound to prefix+f in config/herdr/config.toml.
 # Needs: fd, fzf, jq. Docs: docs/project-navigation.md
 set -euo pipefail
 
@@ -16,25 +17,25 @@ trap 'read -rsn1 -p "herdr-project failed, press any key"' ERR
 # Popups run with the herdr server's environment, which may lack these.
 export PATH="$HOME/.fzf/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-mode=${1:-here}
-case $mode in here|tab) ;; *) echo "usage: herdr-project here|tab" >&2; exit 2 ;; esac
 herdr=${HERDR_BIN_PATH:-herdr}
 pane=${HERDR_ACTIVE_PANE_ID:?run from a herdr key binding}
 root="${PROJECTS_ROOT:-$HOME/works}"
 
-# herdr always titles the popup itself "popup", so name the fzf frame inside it.
-label=' Go to project '
-[[ $mode == tab ]] && label=' Open project in new tab '
-
 # Same listing as `p` and tmux-sessionizer: .git is a dir in repos, a file in worktrees.
-rel=$(fd --hidden --no-ignore --max-depth 4 --prune '^\.git$' "$root" \
+# --expect prints the key pressed (empty for Enter) on a line before the pick.
+# herdr always titles the popup itself "popup", so name the fzf frame inside it.
+out=$(fd --hidden --no-ignore --max-depth 4 --prune '^\.git$' "$root" \
   | sed -E "s|/\.git/?$||; s|^$root/||" \
   | sort \
-  | fzf --height 100% --layout=reverse --border --border-label="$label" \
-        --prompt='project> ') || exit 0   # Esc: do nothing
+  | fzf --height 100% --layout=reverse --border --border-label=' Go to project ' \
+        --prompt='project> ' --header='enter: here   ctrl+c: new tab   esc: cancel' \
+        --expect=ctrl-c) || exit 0
+key=${out%%$'\n'*}
+rel=${out#*$'\n'}
+[[ -n $rel && $out == *$'\n'* ]] || exit 0   # nothing matched
 dir="$root/$rel"
 
-if [[ $mode == here ]]; then
+if [[ $key != ctrl-c ]]; then
   idle=$("$herdr" pane process-info --pane "$pane" \
     | jq -r '.result.process_info | .foreground_process_group_id == .shell_pid')
   if [[ $idle == true ]]; then
