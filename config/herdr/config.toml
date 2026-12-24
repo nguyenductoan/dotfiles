@@ -27,8 +27,8 @@ goto = "prefix+l"
 remove_worktree = "prefix+shift+r"
 close_workspace = "prefix+shift+d"
 
-navigate_workspace_up = "k"
-navigate_workspace_down = "j"
+navigate_workspace_up = ["k", "up"]
+navigate_workspace_down = ["j", "down"]
 
 # spaces: down/up, as in the sidebar
 next_workspace = "prefix+ctrl+j"
