@@ -33,6 +33,7 @@ navigate_workspace_down = "j"
 # spaces: down/up, as in the sidebar
 next_workspace = "prefix+ctrl+j"
 previous_workspace = "prefix+ctrl+k"
+switch_workspace = "prefix+shift+1..9"   # jump to space by number
 
 # tabs: same as tmux prefix+C-h / C-l
 previous_tab = ["prefix+p", "prefix+ctrl+h"]
