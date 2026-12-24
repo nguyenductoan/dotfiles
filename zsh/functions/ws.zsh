@@ -1,4 +1,4 @@
-# ws — git worktree tasks (ws/ws). The script can't change this shell's folder, so it
+# ws — git worktree tasks (ws/ws). In herdr it opens tabs; elsewhere it cds. The script can't change this shell's folder, so it
 # writes the folder to go to into $WS_CD_FILE and this wrapper does the cd.
 function ws() {
   local cd_file dir rc

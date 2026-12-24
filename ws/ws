@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ws — one task = one git worktree (you start nvim/claude yourself)
 #
-#   ws new <branch> [base]   create worktree (+branch) and cd into it
-#   ws open [branch]         cd to a worktree (fzf picker if no arg)
+#   ws new <branch> [base]   create worktree (+branch) and open it
+#   ws open [branch]         open a worktree (fzf picker if no arg)
 #   ws ls                    list worktrees
 #   ws rm [-f] [branch]      remove worktree, offer to delete branch
 #
-# The cd is done by the ws() wrapper in zsh/functions/ws.zsh, through $WS_CD_FILE.
-# Without the wrapper, the folder is printed instead.
-#
-# ws --tmux <command>: use one tmux window per task instead of cd (prefix+W/N/X in
-# tmux/.tmux.conf): new/open switch to the task's window, rm also closes it.
+# "Open" depends on where it runs:
+#   in herdr    a tab in the current space, or the worktree's tab if it's already open
+#   elsewhere   cd, done by the ws() wrapper in zsh/functions/ws.zsh through $WS_CD_FILE
+#               (without the wrapper, the folder is printed instead)
+#   ws --tmux   one tmux window per task (prefix+W/N/X in tmux/.tmux.conf); rm closes it
 #
 # Layout:  <parent>/<repo>                   main checkout
 #          <parent>/<repo>.worktrees/<b>     one dir per task
@@ -85,11 +85,33 @@ open_window() { # $1 dir, $2 window name — one plain shell pane in $dir
   focus "$win"
 }
 
-go_to() { # $1 dir, $2 window name (--tmux only)
-  if [[ $USE_TMUX == 1 ]]; then open_window "$1" "$2"
-  elif [[ -n ${WS_CD_FILE:-} ]]; then echo "$1" > "$WS_CD_FILE"
-  else echo "$1"
+open_herdr_tab() { # $1 dir, $2 tab name — in the current space
+  local space tab
+  space=$(herdr pane current --current | jq -er .result.pane.workspace_id) || return 1
+  # already open: a tab with this name and a pane inside the folder
+  tab=$(herdr api snapshot | jq -r --arg s "$space" --arg d "$1" --arg n "$2" '
+    .result.snapshot
+    | [.panes[] | select((.cwd // "") + "/" | startswith($d + "/")) | .tab_id] as $here
+    | first(.tabs[] | select(.workspace_id == $s and .label == $n)
+            | .tab_id | select(IN($here[]))) // empty') || return 1
+  if [[ -n $tab ]]; then herdr tab focus "$tab" >/dev/null
+  else herdr tab create --workspace "$space" --cwd "$1" --label "$2" --focus >/dev/null
   fi
+}
+
+cd_to() { # $1 dir
+  if [[ -n ${WS_CD_FILE:-} ]]; then echo "$1" > "$WS_CD_FILE"; else echo "$1"; fi
+}
+
+go_to() { # $1 dir, $2 task name ("main" = main checkout)
+  local tab=$2
+  if [[ $USE_TMUX == 1 ]]; then open_window "$1" "$2"; return; fi
+  if [[ -n ${HERDR_PANE_ID:-} && -z ${TMUX:-} ]]; then
+    [[ $1 == "$ROOT" ]] && tab=$REPO
+    open_herdr_tab "$1" "$tab" && return
+    echo "ws: could not open a herdr tab, using cd" >&2
+  fi
+  cd_to "$1"
 }
 
 cmd_new() {
@@ -159,7 +181,7 @@ cmd_rm() {
   git worktree prune
   echo "removed $dir"
   # the shell was inside the removed worktree: send it to the main checkout
-  [[ $USE_TMUX == 0 && $here/ == "$dir"/* ]] && go_to "$ROOT" main
+  [[ $USE_TMUX == 0 && $here/ == "$dir"/* ]] && cd_to "$ROOT"
   if [[ -n $branch ]]; then
     read -r -p "delete branch $branch? [y/N] " ans
     [[ $ans == [yY] ]] && { git branch -d "$branch" || echo "(not merged — use git branch -D $branch)"; }

@@ -1,6 +1,6 @@
 # ws: parallel tasks with git worktrees
 
-Each task gets its own git worktree, so several Claude Code sessions can work on the same repo without overwriting each other's files. `ws` sets up the folder and takes your shell there. You start nvim, Claude, etc. yourself.
+Each task gets its own git worktree, so several Claude Code sessions can work on the same repo without overwriting each other's files. `ws` sets up the folder and opens it: in herdr as a tab in the current space (or the tab it already has), elsewhere with a plain `cd`. You start nvim, Claude, etc. yourself.
 
 The tmux keys (`prefix + W/N/X`) run `ws --tmux`, which gives each task its own tmux window instead:
 
@@ -26,7 +26,7 @@ session my-api
 ln -sf "<dotfiles>/ws/ws" ~/.local/bin/ws
 ```
 
-The `cd` comes from the `ws` function in `zsh/functions/ws.zsh`, loaded by `zsh/.zshrc`. A script can't change its parent shell's folder, so without the function `ws` prints the path instead.
+Outside herdr, the `cd` comes from the `ws` function in `zsh/functions/ws.zsh`, loaded by `zsh/.zshrc`. A script can't change its parent shell's folder, so without the function `ws` prints the path instead.
 
 ```tmux
 # tmux/.tmux.conf: use the symlink path, since popups may not have ~/.local/bin on PATH
@@ -34,16 +34,16 @@ bind W display-popup -E -w 80% -h 60% -d "#{pane_current_path}" "~/.local/bin/ws
 bind N command-prompt -p "new task branch:" "display-popup -E -w 80% -h 60% -d '#{pane_current_path}' '~/.local/bin/ws --tmux new %1'"
 ```
 
-Requires: git, fzf (for the `ws open` picker), bash 3.2+, and tmux ≥ 3.2 for the tmux keys.
+Requires: git, fzf (for the `ws open` picker), bash 3.2+, jq for herdr tabs, and tmux ≥ 3.2 for the tmux keys.
 
 ## Usage
 
 ```
-ws new <branch> [base]   Create a worktree and branch, cd into it
-ws open [branch]         cd to a worktree (fzf picker if no branch)
+ws new <branch> [base]   Create a worktree and branch, open it
+ws open [branch]         Open a worktree (fzf picker if no branch)
 ws ls                    List worktrees
 ws rm [-f] [branch]      Remove worktree, ask before deleting branch
-ws --tmux <command>      Same, with one tmux window per task instead of cd
+ws --tmux <command>      Same, with one tmux window per task
 ```
 
 `ws` works from the main checkout or from any of its worktrees.
@@ -55,8 +55,8 @@ ws new add-login                   # new branch from origin's default branch (fe
 ws new hotfix origin/release       # new branch from another base
 ws new someone/feature-x           # check out an existing local/remote branch (e.g. to review it)
 ws open                            # fzf picker with git status + log preview
-ws open add-login                  # cd to that worktree
-ws open main                       # cd to the main checkout (its current branch name)
+ws open add-login                  # open that worktree
+ws open main                       # open the main checkout (its current branch name)
 ws rm                              # inside a worktree: finish that task, cd back to the main checkout
 ws rm -f hotfix                    # force-remove even with uncommitted changes
 ```
