@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# herdr-project — fuzzy-pick a repo under ~/works from a herdr popup (like `p` in the shell).
+#
+#   herdr-project here   cd to it in the current pane
+#   herdr-project tab    open it in a new tab of the current space
+#
+# `here` opens a tab instead if the pane is running something (Neovim, Claude, tmux...):
+# only an idle shell can take a `cd`.
+# Bound to prefix+f and prefix+shift+f in config/herdr/config.toml.
+# Needs: fd, fzf, jq. Docs: docs/project-navigation.md
+set -euo pipefail
+
+# The popup closes on exit, so wait for a key when something fails.
+trap 'read -rsn1 -p "herdr-project failed, press any key"' ERR
+
+# Popups run with the herdr server's environment, which may lack these.
+export PATH="$HOME/.fzf/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+mode=${1:-here}
+case $mode in here|tab) ;; *) echo "usage: herdr-project here|tab" >&2; exit 2 ;; esac
+herdr=${HERDR_BIN_PATH:-herdr}
+pane=${HERDR_ACTIVE_PANE_ID:?run from a herdr key binding}
+root="${PROJECTS_ROOT:-$HOME/works}"
+
+# herdr always titles the popup itself "popup", so name the fzf frame inside it.
+label=' Go to project '
+[[ $mode == tab ]] && label=' Open project in new tab '
+
+# Same listing as `p` and tmux-sessionizer: .git is a dir in repos, a file in worktrees.
+rel=$(fd --hidden --no-ignore --max-depth 4 --prune '^\.git$' "$root" \
+  | sed -E "s|/\.git/?$||; s|^$root/||" \
+  | sort \
+  | fzf --height 100% --layout=reverse --border --border-label="$label" \
+        --prompt='project> ') || exit 0   # Esc: do nothing
+dir="$root/$rel"
+
+if [[ $mode == here ]]; then
+  idle=$("$herdr" pane process-info --pane "$pane" \
+    | jq -r '.result.process_info | .foreground_process_group_id == .shell_pid')
+  if [[ $idle == true ]]; then
+    "$herdr" pane send-keys "$pane" ctrl+u >/dev/null   # drop anything half-typed
+    "$herdr" pane run "$pane" "cd $(printf %q "$dir")" >/dev/null
+    exit 0
+  fi
+fi
+
+space=$("$herdr" pane get "$pane" | jq -er .result.pane.workspace_id)
+"$herdr" tab create --workspace "$space" --cwd "$dir" --label "$(basename "$dir")" --focus >/dev/null

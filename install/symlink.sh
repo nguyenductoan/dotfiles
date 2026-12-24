@@ -43,6 +43,7 @@ echo "herdr"
 # Only config.toml: ~/.config/herdr also holds the socket, logs and session snapshots.
 link config/herdr/config.toml ~/.config/herdr/config.toml
 link scripts/herdr-nav ~/.local/bin/herdr-nav
+link scripts/herdr-project ~/.local/bin/herdr-project
 
 echo "diffnav"
 link config/diffnav/config.yml ~/.config/diffnav/config.yml

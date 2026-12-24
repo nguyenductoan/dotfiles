@@ -101,3 +101,21 @@ key = "ctrl+l"
 type = "shell"
 command = "~/.local/bin/herdr-nav right"
 description = "focus right (vim-aware)"
+
+# Pick a repo under ~/works (scripts/herdr-project): prefix+f goes there in this pane,
+# prefix+F opens it in a new tab
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+command = "~/.local/bin/herdr-project here"
+width = "80%"
+height = "60%"
+description = "go to project here"
+
+[[keys.command]]
+key = "prefix+shift+f"
+type = "popup"
+command = "~/.local/bin/herdr-project tab"
+width = "80%"
+height = "60%"
+description = "open project in new tab"
