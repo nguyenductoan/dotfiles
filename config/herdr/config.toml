@@ -56,6 +56,11 @@ active_row_bg = "#18384d"   # current space
 selection_bg = "#235470"    # cursor row in the space picker
 accent = "#fca02f"          # active tab
 
+# same as tmux: splits share one divider, no frame around the outside
+[ui]
+pane_gaps = false
+pane_outer_borders = false
+
 # Ctrl+h/j/k/l: move between Neovim splits and herdr panes (scripts/herdr-nav)
 [[keys.command]]
 key = "ctrl+h"
