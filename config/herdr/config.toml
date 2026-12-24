@@ -61,6 +61,10 @@ accent = "#fca02f"          # active tab
 pane_gaps = false
 pane_outer_borders = false
 
+# "copied" message
+[ui.toast.clipboard]
+position = "top-right"
+
 # Ctrl+h/j/k/l: move between Neovim splits and herdr panes (scripts/herdr-nav)
 [[keys.command]]
 key = "ctrl+h"
