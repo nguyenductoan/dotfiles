@@ -63,6 +63,8 @@ pane_outer_borders = false
 
 prompt_new_workspace_name = true   # ask for a name when creating a space
 
+sidebar_width = 34   # default 26, max 36
+
 # "copied" message
 [ui.toast.clipboard]
 position = "top-right"
