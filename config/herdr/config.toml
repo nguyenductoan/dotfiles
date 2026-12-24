@@ -70,7 +70,7 @@ sidebar_width = 34   # default 26, max 36
 rows = [
   ["state_icon", "workspace"],
   [
-    # tags, set with prefix+t (scripts/herdr-tag reads names and colours from here)
+    # tags, set with prefix+t (scripts/herdr/herdr-tag reads names and colours from here)
     { token = "$tag_investigate", fg = "#6bb8d0" },
     { token = "$tag_debug", fg = "#ff6b57" },
     { token = "$tag_plan", fg = "#fca02f" },
@@ -84,7 +84,7 @@ rows = [
 [ui.toast.clipboard]
 position = "top-right"
 
-# Ctrl+h/j/k/l: move between Neovim splits and herdr panes (scripts/herdr-nav)
+# Ctrl+h/j/k/l: move between Neovim splits and herdr panes (scripts/herdr/herdr-nav)
 [[keys.command]]
 key = "ctrl+h"
 type = "shell"
@@ -109,7 +109,7 @@ type = "shell"
 command = "~/.local/bin/herdr-nav right"
 description = "focus right (vim-aware)"
 
-# Pick a repo under ~/works (scripts/herdr-project): Enter goes there in this pane,
+# Pick a repo under ~/works (scripts/herdr/herdr-project): Enter goes there in this pane,
 # Ctrl+c opens it in a new tab
 [[keys.command]]
 key = "prefix+f"
@@ -119,7 +119,7 @@ width = "80%"
 height = "60%"
 description = "go to project"
 
-# Tag the current space (scripts/herdr-tag)
+# Tag the current space (scripts/herdr/herdr-tag)
 [[keys.command]]
 key = "prefix+t"
 type = "popup"

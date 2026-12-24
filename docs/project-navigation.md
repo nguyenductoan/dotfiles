@@ -15,7 +15,7 @@ Suggested habit: in tmux, use `prefix + f` to open or switch projects, and `z` f
 
 - `zsh/functions/projects.zsh` starts zoxide and defines `p`. It is loaded automatically by `zsh/.zshrc`, which sources every file in `zsh/functions/`.
 - `scripts/tmux-sessionizer` is the project picker plus tmux session switcher.
-- `scripts/herdr-project` is the herdr picker, bound in `config/herdr/config.toml`. If the current pane is running something (Neovim, Claude, tmux), `Enter` opens a new tab too. Needs jq.
+- `scripts/herdr/herdr-project` is the herdr picker, bound in `config/herdr/config.toml`. If the current pane is running something (Neovim, Claude, tmux), `Enter` opens a new tab too. Needs jq.
 - `tmux/.tmux.conf` binds `prefix + f` to open the sessionizer in a popup. This replaces tmux's default `prefix + f` (find window).
 
 ## Install

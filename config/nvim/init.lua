@@ -501,7 +501,7 @@ map("n", "<C-t>", ":tabnew<CR>", { silent = true })
 
 -- Pane navigation: move between splits; at the edge, move to the next tmux or herdr pane.
 -- tmux: vim-tmux-navigator (no_mappings must be set before the plugin loads).
--- herdr: scripts/herdr-nav passes the keys to nvim; the edge case is handled here.
+-- herdr: scripts/herdr/herdr-nav passes the keys to nvim; the edge case is handled here.
 vim.g.tmux_navigator_no_mappings = 1
 local function navigate(key, tmux_cmd, direction)
   map("n", "<C-" .. key .. ">", function()
