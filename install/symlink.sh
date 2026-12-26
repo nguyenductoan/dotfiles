@@ -49,6 +49,9 @@ link scripts/herdr/herdr-tag ~/.local/bin/herdr-tag
 echo "diffnav"
 link config/diffnav/config.yml ~/.config/diffnav/config.yml
 
+echo "rex"
+link config/rex/init.lua ~/.config/rex/init.lua
+
 echo "zsh"
 # .env_variables holds machine-local secrets: copy once, never overwrite
 if [ ! -e ~/.env_variables ]; then
