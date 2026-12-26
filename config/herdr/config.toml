@@ -8,8 +8,8 @@ split_vertical = "prefix+|"
 
 # Ctrl+h/j/k/l are bound to herdr-nav at the end of this file, so Neovim gets them too
 focus_pane_left = "prefix+h"
-focus_pane_down = "prefix+j"
-focus_pane_up = "prefix+k"
+focus_pane_down = ""    # prefix+j is next space
+focus_pane_up = ""      # prefix+k is previous space
 focus_pane_right = ""   # prefix+l is goto
 
 # same as tmux: Ctrl+z toggles pane zoom
@@ -31,8 +31,8 @@ navigate_workspace_up = ["k", "up"]
 navigate_workspace_down = ["j", "down"]
 
 # spaces: down/up, as in the sidebar
-next_workspace = "prefix+ctrl+j"
-previous_workspace = "prefix+ctrl+k"
+next_workspace = ["prefix+j", "prefix+ctrl+j"]
+previous_workspace = ["prefix+k", "prefix+ctrl+k"]
 switch_workspace = "prefix+shift+1..9"   # jump to space by number
 
 # tabs: same as tmux prefix+C-h / C-l
