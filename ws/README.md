@@ -47,9 +47,9 @@ ws --tmux <command>      Same, with one tmux window per task
 ws --bg <command>        Same, without going there: background herdr tab, prints the folder
 ```
 
-herdr tabs are named `<repo>:<branch>`, shortened to 24 characters: `infra-agent-sandboxes:ASBX-1586-wire-egress-stub` becomes `infra-agen…:ASBX-1586-w…`. Set `WS_TAB_MAX` to change the limit.
+herdr tabs are named `<repo>:<branch>`, shortened to 24 characters: `payment-service-api:PROJ-123-add-refund-button` becomes `payment-se…:PROJ-123-ad…`. Set `WS_TAB_MAX` to change the limit.
 
-Claude uses `ws --bg new <branch>` to get a worktree before it edits anything, so main checkouts under `~/works/eh` stay clean. That comes from `~/.claude/rules/worktree.md` and is enforced by `~/.claude/hooks/worktree-guard.sh` (neither is in this repo).
+Claude uses `ws --bg new <branch>` to get a worktree before it edits anything, so main checkouts of work repos stay clean. That comes from `~/.claude/rules/worktree.md` and is enforced by `~/.claude/hooks/worktree-guard.sh` (neither is in this repo).
 
 `ws` works from the main checkout or from any of its worktrees.
 
