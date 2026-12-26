@@ -4,7 +4,7 @@
 #   ws new <branch> [base]   create worktree (+branch) and open it
 #   ws open [branch]         open a worktree (fzf picker if no arg)
 #   ws ls                    list worktrees
-#   ws rm [-f] [branch]      remove worktree, offer to delete branch
+#   ws rm [-f] [branch]      remove worktree, offer to delete branch (fzf picker if no arg)
 #
 # "Open" depends on where it runs:
 #   in herdr    a tab in the current space, or the worktree's tab if it's already open
@@ -161,11 +161,15 @@ cmd_new() {
   go_to "$dir" "$(slug "$branch")"
 }
 
-pick() { # fzf over worktrees -> prints "path branch"
+worktrees() { # -> lines "path<TAB>branch", main checkout included
   git -C "$ROOT" worktree list --porcelain | awk '
     /^worktree /{p=substr($0,10)} /^branch /{sub("refs/heads/","",$2); print p "\t" $2}
-    /^detached/{print p "\t(detached)"}' \
-  | fzf --with-nth=2 --delimiter='\t' --prompt="$REPO task> " --height=40% --reverse \
+    /^detached/{print p "\t(detached)"}'
+}
+
+pick() { # stdin = lines from worktrees(), $1 = prompt, rest = extra fzf args -> prints the picked line(s)
+  local prompt=$1; shift
+  fzf --with-nth=2 --delimiter='\t' --prompt="$REPO $prompt> " --height=40% --reverse "$@" \
         --preview 'git -C {1} -c color.status=always status -sb; echo; git -C {1} log --oneline --color -8'
 }
 
@@ -176,7 +180,7 @@ cmd_open() {
     [[ $branch == "$(git -C "$ROOT" branch --show-current)" ]] && dir=$ROOT
     [[ -d $dir ]] || die "no worktree for $branch — use: ws new $branch"
   else
-    IFS=$'\t' read -r dir branch < <(pick) || exit 0
+    IFS=$'\t' read -r dir branch < <(worktrees | pick task) || exit 0
   fi
   [[ $dir == "$ROOT" ]] && name=main || name=$(slug "$branch")
   go_to "$dir" "$name"
@@ -184,34 +188,56 @@ cmd_open() {
 
 cmd_ls() { git -C "$ROOT" worktree list; }
 
-cmd_rm() {
-  local force=0 dir branch win="" here
-  [[ ${1:-} == -f ]] && { force=1; shift; }
-  if [[ -n ${1:-} ]]; then
-    branch=$1; dir=$(ws_path "$branch")
-  else
-    dir=$(git rev-parse --show-toplevel); branch=$(git branch --show-current)
-  fi
-  [[ $dir == "$ROOT" ]] && die "refusing to remove the main checkout"
-  [[ -d $dir ]] || die "no worktree at $dir"
-
+remove_one() { # $1 dir, $2 branch (empty if detached), $3 force 0|1 — run from $ROOT
+  local dir=$1 branch=$2 force=$3 win="" ans
+  [[ $dir == "$ROOT" ]] && { echo "ws: refusing to remove the main checkout" >&2; return 1; }
+  [[ -d $dir ]] || { echo "ws: no worktree at $dir" >&2; return 1; }
   if [[ $force == 0 && -n $(git -C "$dir" status --porcelain) ]]; then
-    git -C "$dir" status -s; die "worktree is dirty — commit/stash or use: ws rm -f $branch"
+    git -C "$dir" status -s
+    echo "ws: $dir is dirty — commit/stash or use: ws rm -f${branch:+ $branch}" >&2
+    return 1
   fi
-  here=$(pwd -P)
-  cd "$ROOT"
   [[ $USE_TMUX == 1 ]] && { win=$(window_id "$(slug "$branch")") || true; }
-  if [[ $force == 1 ]]; then git worktree remove --force "$dir"; else git worktree remove "$dir"; fi
+  if [[ $force == 1 ]]; then git worktree remove --force "$dir" || return 1
+  else git worktree remove "$dir" || return 1; fi
   git worktree prune
   echo "removed $dir"
   # the shell was inside the removed worktree: send it to the main checkout
-  [[ $USE_TMUX == 0 && $here/ == "$dir"/* ]] && cd_to "$ROOT"
+  [[ $USE_TMUX == 0 && $HERE/ == "$dir"/* ]] && cd_to "$ROOT"
   if [[ -n $branch ]]; then
-    read -r -p "delete branch $branch? [y/N] " ans
+    read -r -p "delete branch $branch? [y/N] " ans || true
     [[ $ans == [yY] ]] && { git branch -d "$branch" || echo "(not merged — use git branch -D $branch)"; }
   fi
   [[ -n $win ]] && tmux kill-window -t "$win"   # last: may be the window we're running in
   return 0
+}
+
+cmd_rm() {
+  local force=0 dir branch cur list line failed=0
+  local -a picked=()
+  [[ ${1:-} == -f ]] && { force=1; shift; }
+  HERE=$(pwd -P)
+  cur=$(git rev-parse --show-toplevel)
+  if [[ -n ${1:-} ]]; then
+    picked=("$(ws_path "$1")"$'\t'"$1")
+  elif [[ $USE_TMUX == 1 ]]; then        # prefix+X: this window's worktree, already confirmed
+    picked=("$cur"$'\t'"$(git branch --show-current)")
+  else
+    # the worktree we're in first, so Enter removes it; never the main checkout
+    list=$(worktrees | awk -F'\t' -v root="$ROOT" -v cur="$cur" '
+      $1==root {next} $1==cur {print; next} {rest=rest $0 "\n"} END {printf "%s", rest}')
+    [[ -n $list ]] || die "no worktrees to remove"
+    while IFS= read -r line; do picked+=("$line"); done \
+      < <(pick remove --multi --header='enter: remove   tab: mark several   esc: cancel' <<< "$list")
+    [[ ${#picked[@]} -gt 0 ]] || exit 0
+  fi
+  cd "$ROOT"
+  for line in "${picked[@]}"; do
+    dir=${line%%$'\t'*}; branch=${line#*$'\t'}
+    [[ $branch == "(detached)" ]] && branch=""
+    remove_one "$dir" "$branch" "$force" || failed=1
+  done
+  return $failed
 }
 
 case ${1:-} in

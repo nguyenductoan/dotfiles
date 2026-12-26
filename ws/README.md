@@ -42,7 +42,7 @@ Requires: git, fzf (for the `ws open` picker), bash 3.2+, jq for herdr tabs, and
 ws new <branch> [base]   Create a worktree and branch, open it
 ws open [branch]         Open a worktree (fzf picker if no branch)
 ws ls                    List worktrees
-ws rm [-f] [branch]      Remove worktree, ask before deleting branch
+ws rm [-f] [branch]      Remove worktree, ask before deleting branch (fzf picker if no branch)
 ws --tmux <command>      Same, with one tmux window per task
 ws --bg <command>        Same, without going there: background herdr tab, prints the folder
 ```
@@ -62,7 +62,8 @@ ws new someone/feature-x           # check out an existing local/remote branch (
 ws open                            # fzf picker with git status + log preview
 ws open add-login                  # open that worktree
 ws open main                       # open the main checkout (its current branch name)
-ws rm                              # inside a worktree: finish that task, cd back to the main checkout
+ws rm                              # picker: enter removes, tab marks several; the worktree you're in is listed first
+ws rm add-login                    # remove that worktree
 ws rm -f hotfix                    # force-remove even with uncommitted changes
 ```
 
