@@ -31,6 +31,7 @@ icon() {
     debug)       printf '\xef\x86\x88' ;;   # nf-fa-bug
     plan)        printf '\xef\x82\xae' ;;   # nf-fa-tasks
     implement)   printf '\xef\x84\xa1' ;;   # nf-fa-code
+    review)      printf '\xef\x81\xae' ;;   # nf-fa-eye
     explore)     printf '\xef\x85\x8e' ;;   # nf-fa-compass
     *)           printf '\xef\x80\xab' ;;   # nf-fa-tag
   esac

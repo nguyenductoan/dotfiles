@@ -75,6 +75,7 @@ rows = [
     { token = "$tag_debug", fg = "#ff6b57" },
     { token = "$tag_plan", fg = "#fca02f" },
     { token = "$tag_implement", fg = "#43d24d" },
+    { token = "$tag_review", fg = "#f5e663" },
     { token = "$tag_explore", fg = "#c79bd8" },
     "branch", "git_status",
   ],
