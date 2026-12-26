@@ -20,6 +20,7 @@ tmux("shift+j", "pane.resize", { direction = "down" }) -- resize down (line 63)
 tmux("shift+k", "pane.resize", { direction = "up" }) -- resize up (line 64)
 tmux("shift+l", "pane.resize", { direction = "right" }) -- resize right (line 65)
 tmux("shift+w", "pane.new_floating") -- a popup (line 153)
+tmux("x", "pane.close") -- close pane
 tmux("f", "pane.new_floating") -- a popup (line 163)
 tmux("m", "pane.minimize_floating")
 tmux("[", "pane.copy_mode.enter")
