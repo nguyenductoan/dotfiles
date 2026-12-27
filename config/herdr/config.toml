@@ -50,11 +50,20 @@ sidebar_bg = "#09141b"
 panel_bg = "#09141b"
 text = "#e8d3bb"            # current space, dialogs
 subtext0 = "#e8d3bb"        # other spaces
-overlay0 = "#6d7f8b"        # headings, idle dots
+overlay0 = "#6d7f8b"        # headings, unnamed tabs
 surface_dim = "#434b53"     # borders
 active_row_bg = "#18384d"   # current space
 selection_bg = "#235470"    # cursor row in the space picker
-accent = "#fca02f"          # active tab
+accent = "#fca02f"          # active tab background, focused pane border
+surface0 = "#235470"        # other tabs, input fields
+overlay1 = "#e8d3bb"        # named tabs, secondary text in dialogs
+
+# status dots of spaces and agents. The same four colours are used for git status, toasts
+# and warnings.
+red = "#ff6b57"             # blocked: needs you
+yellow = "#f5e663"          # working
+teal = "#1fe0dd"            # done, not looked at yet
+green = "#43d24d"           # idle
 
 # same as tmux: splits share one divider, no frame around the outside
 [ui]
