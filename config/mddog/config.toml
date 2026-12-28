@@ -1,0 +1,3 @@
+# mddog (mdd), Markdown viewer. Options: https://mddog.dev/docs/config
+max_width = 150   # columns, default 100
+copy_on_select = true
