@@ -1,5 +1,20 @@
 # Prompt helpers. Loaded from zsh/.zshrc after oh-my-zsh.
 
+# Show Git's main checkout name, with a tree icon when Git uses a separate
+# metadata directory for the linked worktree.
+function directory_prompt_info() {
+  local git_dirs common git_dir repo
+  if ! git_dirs=$(command git rev-parse --path-format=absolute --git-common-dir --absolute-git-dir 2>/dev/null); then
+    print -r -- '%c'
+    return
+  fi
+  common=${git_dirs%$'\n'*}
+  git_dir=${git_dirs##*$'\n'}
+  repo=${common:h:t}
+  [[ "$git_dir" != "$common" ]] && repo=" $repo"
+  print -r -- "${repo//\%/%%}"
+}
+
 # aws_prompt_info — prompt segment " (aws:<profile>)" shown when $AWS_PROFILE is set.
 # Used by PROMPT in .zshrc; replaces the oh-my-zsh aws plugin's version, which
 # also prints the region. Prints nothing when no profile is active.
