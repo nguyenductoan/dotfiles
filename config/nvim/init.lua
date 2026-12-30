@@ -20,6 +20,31 @@ vim.g.maplocalleader = "\\"
 vim.g.loaded_netrw       = 1
 vim.g.loaded_netrwPlugin = 1
 
+-- Git's common directory belongs to the main checkout, even in a linked worktree.
+local git_checkouts = {}
+local function git_checkout(directory)
+  if git_checkouts[directory] == nil then
+    local result = vim.system({
+      "git", "-C", directory, "rev-parse", "--path-format=absolute",
+      "--git-common-dir", "--absolute-git-dir",
+    }, { text = true }):wait()
+    if result.code == 0 then
+      local dirs = vim.split(result.stdout, "\n", { plain = true })
+      git_checkouts[directory] = {
+        repo = vim.fs.basename(vim.fs.dirname(dirs[1])),
+        linked_worktree = dirs[1] ~= dirs[2],
+      }
+    else
+      git_checkouts[directory] = false
+    end
+  end
+  return git_checkouts[directory]
+end
+
+vim.api.nvim_create_autocmd("FocusGained", {
+  callback = function() git_checkouts = {} end,
+})
+
 -- ===================== Plugins =====================
 require("lazy").setup({
   -- File explorer
@@ -27,6 +52,9 @@ require("lazy").setup({
     "nvim-tree/nvim-tree.lua",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
+      local api = require("nvim-tree.api")
+      local repo_heading = ""
+
       require("nvim-tree").setup({
         filters = { dotfiles = false },
         actions = {
@@ -37,7 +65,16 @@ require("lazy").setup({
         renderer = {
           highlight_git = true,
           root_folder_label = function(path)
-            return vim.fn.fnamemodify(path, ":t")
+            local folder = vim.fn.fnamemodify(path, ":t")
+            local checkout = git_checkout(path)
+            if not checkout then
+              return folder
+            end
+            if checkout.linked_worktree or checkout.repo ~= folder then
+              repo_heading = " " .. checkout.repo
+              return checkout.linked_worktree and " " .. folder or folder
+            end
+            return " " .. folder
           end,
           icons = {
             show = { git = true },
@@ -59,6 +96,22 @@ require("lazy").setup({
           },
         },
       })
+
+      -- NvimTree renders the root label on one line, so put the repo above it.
+      api.events.subscribe(api.events.Event.TreeRendered, function(event)
+        if event.winnr and vim.api.nvim_win_is_valid(event.winnr) then
+          vim.api.nvim_win_call(event.winnr, function()
+            if repo_heading ~= "" then
+              vim.wo.winbar = "%#NvimTreeRepoHeading#" .. repo_heading:gsub("%%", "%%%%")
+              vim.opt_local.winhighlight:append({ NvimTreeRootFolder = "Comment" })
+            else
+              vim.wo.winbar = ""
+              vim.opt_local.winhighlight:remove("NvimTreeRootFolder")
+            end
+          end)
+        end
+        repo_heading = ""
+      end)
     end,
     keys = {
       { "<leader>ls", "<cmd>NvimTreeToggle<CR>",   silent = true, desc = "Toggle file tree" },
@@ -200,6 +253,14 @@ require("lazy").setup({
     "nvim-lualine/lualine.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
+      local function statusline_repo()
+        local file = vim.api.nvim_buf_get_name(0)
+        local directory = vim.bo.buftype == "" and file ~= ""
+          and vim.fs.dirname(file) or vim.fn.getcwd()
+        local checkout = git_checkout(directory)
+        return checkout and (checkout.repo:gsub("%%", "%%%%")) or ""
+      end
+
       require("lualine").setup({
         options = {
           theme                = "auto",
@@ -209,7 +270,7 @@ require("lazy").setup({
         },
         sections = {
           lualine_a = { "mode" },
-          lualine_b = { "branch", "diff", "diagnostics" },
+          lualine_b = { statusline_repo, "branch", "diff", "diagnostics" },
           lualine_c = { { "filename", path = 1 } },
           lualine_x = { "filetype" },
           lualine_y = {},
@@ -407,7 +468,8 @@ vim.cmd([[
   hi link NvimTreeCursorLine    CursorLine
   hi link NvimTreeFolderName    Directory
   hi link NvimTreeOpenedFolderName Directory
-  hi NvimTreeRootFolder guifg=#e0af68 gui=bold
+  hi NvimTreeRepoHeading guifg=#e0af68 gui=bold
+  hi! link NvimTreeRootFolder NvimTreeRepoHeading
 
   hi NvimTreeGitNew     guifg=#43D24D  " untracked  ✚ bright green
   hi NvimTreeGitStaged  guifg=#3ACB5E  " staged     ✔ green
