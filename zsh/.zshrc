@@ -67,7 +67,7 @@ source $ZSH/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 KUBE_PS1_SYMBOL_ENABLE=false
 NEWLINE=$'\n'
 ret_status="%(?:%{$fg_bold[green]%}➜ :%{$fg_bold[red]%}➜ )"
-PROMPT='%{$fg[green]%}%* |%{$fg[green]%}%p %{$fg[cyan]%}%c %{$fg[blue]%}$(git_prompt_info)%{$fg[blue]%}$(kube_ps1)$(aws_prompt_info) ${NEWLINE}${ret_status} %{$reset_color%}'
+PROMPT='%{$fg[green]%}%* |%{$fg[green]%}%p %{$fg[cyan]%}$(directory_prompt_info) %{$fg[blue]%}$(git_prompt_info)%{$fg[blue]%}$(kube_ps1)$(aws_prompt_info) ${NEWLINE}${ret_status} %{$reset_color%}'
 RPROMPT=''
 
 # Key bindings

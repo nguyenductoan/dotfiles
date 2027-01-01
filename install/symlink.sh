@@ -52,6 +52,9 @@ link config/diffnav/config.yml ~/.config/diffnav/config.yml
 echo "rex"
 link config/rex/init.lua ~/.config/rex/init.lua
 
+echo "mddog"
+link config/mddog/config.toml ~/.config/mddog/config.toml
+
 echo "zsh"
 # .env_variables holds machine-local secrets: copy once, never overwrite
 if [ ! -e ~/.env_variables ]; then
