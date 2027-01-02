@@ -98,7 +98,13 @@ export PATH="$PATH:$HOME/.local/bin"
 # asdf
 export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 fpath=(${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
-autoload -Uz compinit && compinit
+autoload -Uz compinit
+if [[ -o interactive && -t 0 ]]; then
+  compinit
+else
+  # Without a terminal, skip insecure completion paths instead of prompting.
+  compinit -i
+fi
 
 # npm/yarn
 if (( $+commands[npm] )) && npm_prefix=$(npm get prefix); then

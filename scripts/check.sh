@@ -43,17 +43,34 @@ for scenario in fresh migration; do
   [[ $(git config --file "$HOME/.gitconfig" --includes test.local) == preserved ]]
   [[ $(git config --file "$HOME/.gitconfig" --includes core.pager) == delta ]]
 
+  # Exercise compaudit without a terminal. The private temp home contains
+  # an insecure completion directory on fresh installs and a safe one on migration.
+  completions="$HOME/.asdf/completions"
+  mkdir -p "$completions"
+  echo '#compdef dotfiles-test' > "$completions/_dotfiles_test"
+  if [[ $scenario == fresh ]]; then
+    chmod 0777 "$completions"
+    expected=skipped
+  else
+    chmod 0755 "$completions"
+    expected=_dotfiles_test
+  fi
+
   # Let the isolated Zsh expand these variables, with no inherited credentials.
   # shellcheck disable=SC2016
   env -i HOME="$HOME" PATH=/usr/bin:/bin TERM=xterm-256color "$(command -v zsh)" -fic '
     source "$HOME/.zshrc" || exit 1
+    (( $+functions[compdef] )) ||
+      { print -u2 "Completion initialization failed"; exit 1; }
+    [[ ${_comps[dotfiles-test]:-skipped} == "$1" ]] ||
+      { print -u2 "Unexpected completion registration, expected $1"; exit 1; }
     (( $+functions[p] && $+functions[gco] && $+functions[ws] )) ||
       { print -u2 "Missing shared shell helpers"; exit 1; }
     [[ $LOCAL_SETTING == preserved && $LOCAL_ENV == preserved ]] ||
       { print -u2 "Local settings lost after reinstall"; exit 1; }
     [[ -z $NODE_EXTRA_CA_CERTS && -z $CURL_CA_BUNDLE ]] ||
       { print -u2 "Unexpected certificate overrides in a clean home"; exit 1; }
-  ' 2>"$tmp/zsh.log" || { cat "$tmp/zsh.log" >&2; exit 1; }
+  ' zsh "$expected" </dev/null 2>"$tmp/zsh.log" || { cat "$tmp/zsh.log" >&2; exit 1; }
   if [[ -s "$tmp/zsh.log" ]]; then
     cat "$tmp/zsh.log" >&2
     exit 1
