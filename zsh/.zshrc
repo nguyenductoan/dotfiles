@@ -1,16 +1,17 @@
 DISABLE_AUTO_UPDATE=true
 
 # OS detection
-if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-  export ZSH=/home/$USER/.oh-my-zsh
-
+export ZSH="${ZSH:-$HOME/.oh-my-zsh}"
+if [[ "$OSTYPE" == linux* ]]; then
   # NVM
   export NVM_DIR="$HOME/.nvm"
   [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
   # Keychain
-  /usr/bin/keychain $HOME/.ssh/personal_id_rsa
-  source $HOME/.keychain/$(hostname)-sh
+  if (( $+commands[keychain] )) && [[ -f "$HOME/.ssh/personal_id_rsa" ]]; then
+    keychain "$HOME/.ssh/personal_id_rsa"
+    [[ -r "$HOME/.keychain/$HOST-sh" ]] && source "$HOME/.keychain/$HOST-sh"
+  fi
 
   # IBus input method
   export GTK_IM_MODULE=ibus
@@ -21,22 +22,18 @@ if [[ "$OSTYPE" == "linux-gnu"* ]]; then
   export GLFW_IM_MODULE=ibus
 
   # Conda
-  __conda_setup="$('/home/ndt/anaconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-  if [ $? -eq 0 ]; then
+  if [[ -x "$HOME/anaconda3/bin/conda" ]] && __conda_setup=$("$HOME/anaconda3/bin/conda" shell.zsh hook 2>/dev/null); then
     eval "$__conda_setup"
-  else
-    if [ -f "/home/ndt/anaconda3/etc/profile.d/conda.sh" ]; then
-      . "/home/ndt/anaconda3/etc/profile.d/conda.sh"
-    else
-      export PATH="/home/ndt/anaconda3/bin:$PATH"
-    fi
+  elif [[ -r "$HOME/anaconda3/etc/profile.d/conda.sh" ]]; then
+    source "$HOME/anaconda3/etc/profile.d/conda.sh"
+  elif [[ -d "$HOME/anaconda3/bin" ]]; then
+    export PATH="$HOME/anaconda3/bin:$PATH"
   fi
   unset __conda_setup
 
 elif [[ "$OSTYPE" == "darwin"* ]]; then
-  export ZSH=/Users/$USER/.oh-my-zsh
-  export PATH=/opt/homebrew/bin:$PATH
-  export PATH=/Users/$USER/Library/Python/3.8/bin:$PATH
+  [[ -d /opt/homebrew/bin ]] && export PATH="/opt/homebrew/bin:$PATH"
+  [[ -d "$HOME/Library/Python/3.8/bin" ]] && export PATH="$HOME/Library/Python/3.8/bin:$PATH"
 else
   echo 'Unknown OS!'
 fi
@@ -44,7 +41,7 @@ fi
 # Editor
 export EDITOR="nvim"
 export LANG=en_US.UTF-8
-export GPG_TTY=$(tty)
+[[ -n "$TTY" ]] && export GPG_TTY="$TTY"
 
 # History
 HISTFILE="$HOME/.zsh_history"
@@ -59,20 +56,25 @@ setopt SHARE_HISTORY             # Share history between all sessions
 ZSH_THEME="robbyrussell"
 plugins=(git tmux zsh-completions vi-mode history-substring-search fzf docker-compose kubectl asdf kube-ps1)
 
-source $HOME/.cargo/env
-source $ZSH/oh-my-zsh.sh
-source $ZSH/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
+[[ -r "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
+[[ -r "$ZSH/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] &&
+  source "$ZSH/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
 
-# Prompt
-KUBE_PS1_SYMBOL_ENABLE=false
-NEWLINE=$'\n'
-ret_status="%(?:%{$fg_bold[green]%}➜ :%{$fg_bold[red]%}➜ )"
-PROMPT='%{$fg[green]%}%* |%{$fg[green]%}%p %{$fg[cyan]%}$(directory_prompt_info) %{$fg[blue]%}$(git_prompt_info)%{$fg[blue]%}$(kube_ps1)$(aws_prompt_info) ${NEWLINE}${ret_status} %{$reset_color%}'
-RPROMPT=''
+# Keep Zsh's default prompt until the Oh My Zsh helpers are available.
+if (( $+functions[git_prompt_info] && $+functions[kube_ps1] )); then
+  KUBE_PS1_SYMBOL_ENABLE=false
+  NEWLINE=$'\n'
+  ret_status="%(?:%{$fg_bold[green]%}➜ :%{$fg_bold[red]%}➜ )"
+  PROMPT='%{$fg[green]%}%* |%{$fg[green]%}%p %{$fg[cyan]%}$(directory_prompt_info) %{$fg[blue]%}$(git_prompt_info)%{$fg[blue]%}$(kube_ps1)$(aws_prompt_info) ${NEWLINE}${ret_status} %{$reset_color%}'
+  RPROMPT=''
+fi
 
 # Key bindings
-bindkey -M vicmd 'k' history-substring-search-up
-bindkey -M vicmd 'j' history-substring-search-down
+if (( $+widgets[history-substring-search-up] )); then
+  bindkey -M vicmd 'k' history-substring-search-up
+  bindkey -M vicmd 'j' history-substring-search-down
+fi
 
 # fzf
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
@@ -80,8 +82,8 @@ export FZF_DEFAULT_COMMAND='rg --files --no-ignore --hidden --follow --glob "!{.
 export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_COMPLETION_TRIGGER=''
-bindkey '^I' $fzf_default_completion
-bindkey '^T' fzf-completion
+[[ -n "$fzf_default_completion" ]] && bindkey '^I' "$fzf_default_completion"
+(( $+widgets[fzf-completion] )) && bindkey '^T' fzf-completion
 
 # Go
 export GOPATH=$HOME/go-workspace
@@ -96,14 +98,25 @@ export PATH="$PATH:$HOME/.local/bin"
 # asdf
 export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 fpath=(${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
-autoload -Uz compinit && compinit
+autoload -Uz compinit
+if [[ -o interactive && -t 0 ]]; then
+  compinit
+else
+  # Without a terminal, skip insecure completion paths instead of prompting.
+  compinit -i
+fi
 
 # npm/yarn
-export PATH=$(npm get prefix)/bin:$PATH
+if (( $+commands[npm] )) && npm_prefix=$(npm get prefix); then
+  export PATH="$npm_prefix/bin:$PATH"
+fi
+unset npm_prefix
 
 # Misc
 export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
-export NODE_EXTRA_CA_CERTS="$HOME/.certs/nscacert.pem"
+if [[ -z "$NODE_EXTRA_CA_CERTS" && -r "$HOME/.certs/nscacert.pem" ]]; then
+  export NODE_EXTRA_CA_CERTS="$HOME/.certs/nscacert.pem"
+fi
 
 # Aliases
 alias heroku_pe='heroku accounts:set personal'
@@ -111,56 +124,17 @@ alias heroku_eh='heroku accounts:set eh'
 
 # granted
 export GRANTED_DISABLE_PROMPT=true
-alias assume="source $(brew --prefix)/bin/assume"
+(( $+commands[assume] )) && alias assume='source "${commands[assume]}"'
 
 # Shell functions, one file per topic (prompt, git, claude) in zsh/functions/.
 # Must stay after oh-my-zsh: git.zsh replaces the git plugin's `gco` alias.
-# ${(%):-%x}:A resolves the ~/.zshrc symlink to this repo, wherever it is cloned.
+# ${(%):-%x}:A resolves the shared config's symlink to this repo, wherever it is cloned.
+autoload -Uz add-zsh-hook
 for f in ${${(%):-%x}:A:h}/functions/*.zsh(N); do source "$f"; done
 unset f
 
-# Environment variables and secrets
-if [ -f ~/.env_variables ]; then
-  source ~/.env_variables
-else
-  print "404: ~/.env_variables not found."
-fi
-
-# Aliases file
-if [ -f ~/.zsh_aliases ]; then
-  source ~/.zsh_aliases
-else
-  print "404: ~/.zsh_aliases not found."
-fi
-
-# Prevent terminal resize (e.g. tmux zoom) from eating the last output line.
-# ZLE miscounts prompt height by 1 when the prompt wraps, so it moves the cursor
-# up one row too many on SIGWINCH. The blank line is sacrificed instead of real output.
-function _precmd_blank_line() { echo }
-add-zsh-hook precmd _precmd_blank_line
+# Local environment and aliases
+[[ -r ~/.env_variables ]] && source ~/.env_variables
+[[ -r ~/.zsh_aliases ]] && source ~/.zsh_aliases
 
 bindkey -e   # Use emacs key bindings (standard)
-# aikido-endpoint-cert-config-start
-# Allow Node.js tooling to trust the SafeChain MITM CA while preserving public roots.
-export NODE_EXTRA_CA_CERTS="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-node-combined-ca.pem"
-case "${NODE_OPTIONS:-}" in
-  *--use-openssl-ca*) unset NODE_USE_SYSTEM_CA ;;
-  *) export NODE_USE_SYSTEM_CA=1 ;;
-esac
-# aikido-endpoint-cert-config-end
-# aikido-endpoint-pip-cert-config-start
-# Allow Python package managers to trust the SafeChain MITM CA while preserving user-provided roots.
-export PIP_CERT="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-pip-combined-ca.pem"
-export REQUESTS_CA_BUNDLE="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-pip-combined-ca.pem"
-export POETRY_CERTIFICATES_PYPI_CERT="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-pip-combined-ca.pem"
-export UV_SYSTEM_CERTS=true
-# aikido-endpoint-pip-cert-config-end
-# aikido-endpoint-ruby-cert-config-start
-# Allow Ruby Bundler to trust the SafeChain MITM CA while preserving public roots.
-export BUNDLE_SSL_CA_CERT="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-ruby-combined-ca.pem"
-# aikido-endpoint-ruby-cert-config-end
-# aikido-endpoint-curl-cert-config-v2-start
-# Allow curl and other OpenSSL-linked tools to trust the SafeChain MITM CA while preserving the system roots.
-export SSL_CERT_FILE="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-openssl-combined-ca.pem"
-export CURL_CA_BUNDLE="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-openssl-combined-ca.pem"
-# aikido-endpoint-curl-cert-config-v2-end

@@ -18,10 +18,37 @@ link() {
   echo "  $dest -> $src"
 }
 
+# Installers and IT tools edit the home files directly. Keep them local and
+# relink only the shared configs when this checkout moves.
+install_local_config() {
+  local src=$1 dest=$2 tmp
+  link "$src" "$dest.shared"
+
+  # Migrate the old direct symlink, but preserve any existing local config.
+  if [[ -L "$dest" && "$dest" -ef "$DOTFILES/$src" ]]; then
+    echo "  migrating $dest"
+  elif [[ -e "$dest" || -L "$dest" ]]; then
+    echo "  keeping $dest"
+    if ! grep -Fq "${dest##*/}.shared" "$dest"; then
+      echo "  To load the shared settings, add the following to $dest:"
+      cat
+    fi
+    return 0
+  fi
+
+  tmp=$(mktemp "$dest.XXXXXX")
+  cat > "$tmp"
+  mv "$tmp" "$dest"
+  echo "  created local $dest"
+}
+
 echo "Symlinking dotfiles from $DOTFILES"
 
 echo "git"
-link git/.gitconfig        ~/.gitconfig
+install_local_config git/.gitconfig ~/.gitconfig <<'EOF'
+[include]
+    path = ~/.gitconfig.shared
+EOF
 link git/.gitignore_global ~/.gitignore_global
 
 echo "inputrc"
@@ -61,7 +88,9 @@ if [ ! -e ~/.env_variables ]; then
   cp -p "$DOTFILES/zsh/.env_variables" ~/
   echo "  copied ~/.env_variables"
 fi
-link zsh/.zshrc ~/.zshrc
+install_local_config zsh/.zshrc ~/.zshrc <<'EOF'
+source "$HOME/.zshrc.shared"
+EOF
 
 echo "tmux"
 link tmux/.tmux.conf ~/.tmux.conf
